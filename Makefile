@@ -2,7 +2,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=smartsafehub-app-image-studio
-PKG_VERSION:=1.0.13
+PKG_VERSION:=1.1.0
 PKG_RELEASE:=1
 PKG_LICENSE:=GPL-3.0-or-later
 PKG_LICENSE_FILES:=source/LICENSE source/LICENSES/GPL-3.0-or-later.txt

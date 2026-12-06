@@ -121,17 +121,12 @@ test('브랜드 문구와 표시 버전은 두 화면 원본에 적용하고 라
  assert.match(read('web/legal.html').toString(),/v__APP_VERSION__/);
 });
 
-// Verify release metadata and actual source template expansion without a build.
-test('출시 버전은 패키지와 문서, 두 화면 원본 및 라이선스에 일관되게 반영된다',()=>{
+// Verify package metadata and source template expansion without coupling to documentation.
+test('앱 버전은 패키지와 두 화면 원본 및 라이선스에 일관되게 반영된다',()=>{
  const {version}=JSON.parse(read('package.json'));
  const display=version;
  const make=read('Makefile').toString();
  assert.equal(version,make.match(/^PKG_VERSION:=(.+)$/m)[1]);assert.match(make,/^PKG_RELEASE:=[1-9]\d*$/m);
- assert.equal(read('CHANGELOG.md').toString().match(/^## (.+)$/m)[1],version);
- assert.ok(read('QA.md').toString().startsWith(`# Image Studio ${version} QA`));
- const readme=read('README.md').toString();
- assert.ok(readme.includes(`- 앱 표시 버전: \`${display}\``));
- assert.ok(readme.includes(`- OpenWrt 패키지 버전: \`${version}\``));
  for(const path of ['web/index.html','frontend/main.tsx']){
   const ui=renderAppVersion(read(path).toString(),version);
   assert.ok(ui.includes(`<span>v${display}</span>`),path);

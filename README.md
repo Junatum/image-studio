@@ -55,8 +55,8 @@ macOS에서는 빌드 스크립트가 Homebrew LLVM과 LLD를 자동으로 찾�
 ## OpenWrt
 
 - 패키지명: `smartsafehub-app-image-studio`
-- 앱 표시 버전: `1.0.13`
-- OpenWrt 패키지 버전: `1.0.13` (앱/라이선스/SBOM은 1.0.13, OpenWrt 패키지 revision은 Makefile의 PKG_RELEASE에서만 관리)
+- 앱 표시 버전: `1.1.0`
+- OpenWrt 패키지 버전: `1.1.0-r1`
 - 설치 경로: `/www/image-studio/`
 - 접속 경로: `/image-studio/`
 - 기존 uHTTPd 재사용, 별도 포트/데몬/CGI/방화벽 변경 없음.
@@ -70,7 +70,7 @@ make menuconfig
 make package/image-studio/compile V=s
 ```
 
-설치 후 공유기 주소의 `/image-studio/`에서 실행합니다. 실제 SmartSafeHub Apps 목록/공식 승인/설치·복원 메타데이터 연동은 Hub와 pipeline 소스 기준으로 별도 작업해야 합니다. 새 인증 체계는 추가하지 않으므로 기존 uHTTPd 접근 범위 및 LAN 방화벽 정책에 의존합니다. WAN에 공개하지 마세요. 제품에서는 신뢰할 수 있는 HTTPS 인증서 사용을 권장합니다.
+설치 후 공유기 주소의 `/image-studio/`에서 실행합니다. SmartSafeHub Apps 배포는 Builder의 검토된 커밋으로 수행하며 Hub의 라이선스 및 APK 검토 후 공개합니다. 새 인증 체계는 추가하지 않으므로 기존 uHTTPd 접근 범위 및 LAN 방화벽 정책에 의존합니다. WAN에 공개하지 마세요. 제품에서는 신뢰할 수 있는 HTTPS 인증서 사용을 권장합니다.
 
 ## Tests
 
@@ -91,9 +91,4 @@ GPL-3.0-or-later (확정). [LICENSE](LICENSE), [라이선스 정책](LICENSE-POL
 
 공식 지원은 AX3000SM, AX3000SE, Xiaomi AX3000T를 우선 검증하고, GL-MT300N-V2는 제외합니다. A3004T는 실제 여유 저장공간 검증 후 결정합니다. 모델별 설치 제한은 Hub/Apps 배포 정책에서 적용해야 하며 이 저장소의 `PKGARCH:=all`을 바꾸지 않습니다.
 
-
-## 기존 버전에서 업데이트
-
-이 버전은 AI와 OpenCV 기능 및 런타임을 제거합니다. 이전 브라우저 모델 캐시는 자동 삭제하지 않습니다. 필요하면 브라우저 개발자 도구에서 해당 앱 origin의 `image-studio-ai-model-v1` Cache Storage 항목만 삭제하세요. 공유기 전체 사이트 데이터를 삭제하면 다른 앱과 로그인 상태에 영향을 줄 수 있습니다. 기존 `.sshimg` 프로젝트의 적용된 픽셀과 레이어는 그대로 열 수 있습니다.
-
-용량 최적화와 일괄 처리 메뉴도 파일 선택 전에는 일반 편집 메뉴와 동일한 공통 드래그 앤 드롭 창을 표시합니다. 선택한 뒤에만 중앙에 파일의 미리보기와 파일명, 용량을 표시하며, 목록을 비우면 공통 창으로 돌아갑니다. 상단 이미지 선택 또는 중앙 드래그 앤 드롭으로도 파일을 선택할 수 있으며, 일반 편집 이미지와는 별도로 유지됩니다.
+Copyright (c) 2026 SmartSafeHub Contributors.

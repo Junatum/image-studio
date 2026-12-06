@@ -90,7 +90,11 @@ export function writeLicenseArtifacts(root, dist) {
   const {policy, pkg} = checkLicense(root);
   cpSync(join(root, 'LICENSES'), join(dist, 'LICENSES'), {recursive: true});
   cpSync(join(root, 'THIRD_PARTY_NOTICES.md'), join(dist, 'THIRD_PARTY_NOTICES.txt'));
-  const archive = spawnSync('tar', ['-czf', join(dist, 'source.tar.gz'), '-C', root, '--', ...policy.sourceFiles], {stdio: 'inherit',env:{...process.env,COPYFILE_DISABLE:'1'}});
+  // The official Linux builder sets a fixed epoch; local macOS builds keep BSD tar compatibility.
+  const epoch = process.env.SOURCE_DATE_EPOCH;
+  if (epoch !== undefined) assert.match(epoch, /^\d{1,10}$/);
+  const deterministic = epoch === undefined ? [] : ['--sort=name', `--mtime=@${epoch}`, '--owner=0', '--group=0', '--numeric-owner', '--mode=0644'];
+  const archive = spawnSync('tar', [...deterministic, '-czf', join(dist, 'source.tar.gz'), '-C', root, '--', ...policy.sourceFiles], {stdio: 'inherit',env:{...process.env,COPYFILE_DISABLE:'1'}});
   if (archive.error || archive.status !== 0) throw archive.error || new Error('Corresponding source archive failed');
   const listing=spawnSync('tar',['-tzf',join(dist,'source.tar.gz')],{encoding:'utf8',env:{...process.env,COPYFILE_DISABLE:'1'}});
   if(listing.error||listing.status!==0)throw listing.error||new Error('Corresponding source archive listing failed');
@@ -110,13 +114,13 @@ export function writeLicenseArtifacts(root, dist) {
   const frontendProvenance=JSON.parse(read(dist,'frontend-provenance.json'));
   assert.deepEqual(frontendProvenance.runtime,frontendRuntime);
   for(const [key,path] of Object.entries({lockSha256:'frontend-lock.json',bundleSha256:'editor.js'}))assert.equal(frontendProvenance[key],hash('sha256',readFileSync(join(dist,path))));
-  const frontendPackages=Object.entries(frontendRuntime).map(([name,pin],i)=>({name,SPDXID:`SPDXRef-Frontend-${i+1}`,versionInfo:pin.version,downloadLocation:frontendLock.packages['node_modules/'+name].resolved,filesAnalyzed:false,licenseDeclared:pin.license,licenseConcluded:'NOASSERTION',copyrightText:'NOASSERTION',comment:`Integrated development build; archive integrity ${pin.integrity}; bundled notice and corresponding source review pending.`}));
+  const frontendPackages=Object.entries(frontendRuntime).map(([name,pin],i)=>({name,SPDXID:`SPDXRef-Frontend-${i+1}`,versionInfo:pin.version,downloadLocation:frontendLock.packages['node_modules/'+name].resolved,filesAnalyzed:false,licenseDeclared:pin.license,licenseConcluded:'NOASSERTION',copyrightText:'NOASSERTION',comment:`Pinned runtime archive integrity ${pin.integrity}; bundled notice and corresponding source archive included; distribution review required.`}));
   const verification = hash('sha1', sorted(entries.map(entry => entry.checksums[0].checksumValue)).join(''));
   const document = {
     spdxVersion: 'SPDX-2.3', dataLicense: 'CC0-1.0', SPDXID: 'SPDXRef-DOCUMENT',
     name: `${pkg.name}-${pkg.version}`,
-    documentNamespace: `https://spdx.org/spdxdocs/${pkg.name}-${pkg.version}-${randomUUID()}`,
-    creationInfo: {created: new Date().toISOString().replace(/\.\d{3}Z$/, 'Z'), creators: ['Tool: image-studio-license-generator']},
+    documentNamespace: `https://spdx.org/spdxdocs/${pkg.name}-${pkg.version}-${epoch === undefined ? randomUUID() : hash('sha256', JSON.stringify(entries))}`,
+    creationInfo: {created: new Date(epoch === undefined ? Date.now() : Number(epoch) * 1000).toISOString().replace(/\.\d{3}Z$/, 'Z'), creators: ['Tool: image-studio-license-generator']},
     packages: [{name: 'smartsafehub-app-image-studio', SPDXID: 'SPDXRef-App', versionInfo: pkg.version,
       downloadLocation: 'NOASSERTION', filesAnalyzed: true,
       packageVerificationCode: {packageVerificationCodeValue: verification, packageVerificationCodeExcludedFiles: ['./sbom.spdx.json']},

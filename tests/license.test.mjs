@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {execFileSync} from 'node:child_process';
-import {checkLicense} from '../scripts/license.mjs';
+import {checkLicense,writeLicenseArtifacts} from '../scripts/license.mjs';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const {policy, pkg} = checkLicense(root);
 const dist = join(root, 'dist');
@@ -168,4 +168,21 @@ test('로컬 프론트엔드 설치 캐시는 제외하되 다른 미검토 소�
  const extra=join(dir,'frontend/unreviewed.js');writeFileSync(extra,'unreviewed');
  assert.throws(()=>checkLicense(dir),/source paths/);rmSync(extra);
  rmSync(cache,{recursive:true});symlinkSync(join(dir,'web'),cache);assert.throws(()=>checkLicense(dir),/symlink/);
+}));
+
+
+test('공식 Linux 빌드에서 동일한 입력은 동일한 대응 소스 및 SBOM을 생성한다',{skip:process.platform!=='linux'},()=>fixture(dir=>{
+  const output=join(dir,'dist');cpSync(dist,output,{recursive:true});
+  const epoch=process.env.SOURCE_DATE_EPOCH;
+  process.env.SOURCE_DATE_EPOCH='1767225600';
+  try {
+    const generate=()=>{
+      rmSync(join(output,'sbom.spdx.json'),{force:true});
+      writeLicenseArtifacts(dir,output);
+      return ['source.tar.gz','sbom.spdx.json'].map(name=>sha('sha256',readFileSync(join(output,name))));
+    };
+    assert.deepEqual(generate(),generate());
+  } finally {
+    if(epoch===undefined)delete process.env.SOURCE_DATE_EPOCH;else process.env.SOURCE_DATE_EPOCH=epoch;
+  }
 }));
