@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+      - name: Install WASM compiler
+        run: sudo apt-get update && sudo apt-get install -y clang lld curl zip unzip
+      - name: Generate dependency-free npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --offline --no-audit --no-fund
+      - name: Check license policy and reviewed dependency inventory
+        run: npm run license:check
+      - name: Build offline Preact app and test contracts
+        run: npm test
+      - name: Install browser test tools
+        run: |
+          python -m pip install -r tests/requirements.txt
+          python -m playwright install --with-deps chromium
+      - name: Test browser editing and exports
+        run: python tests/browser_test.py

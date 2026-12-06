@@ -1,0 +1,15 @@
+/dist/
+/node_modules/
+/frontend/node_modules/
+__pycache__/
+.DS_Store
+/.venv/
+/.preview/
+# Root has no npm dependencies; its generated lockfile stays local.
+/package-lock.json
+# The frontend lockfile pins the reviewed dependencies for npm ci.
+!/frontend/package-lock.json
+
+*.orig
+*.rej
+/*.patch

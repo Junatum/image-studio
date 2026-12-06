@@ -1,0 +1,16 @@
+{
+  "name": "image-studio",
+  "version": "1.0.13",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "npm run build && node --test tests/*.test.mjs",
+    "serve": "node scripts/serve.mjs",
+    "license:check": "node scripts/license.mjs"
+  }
+}
