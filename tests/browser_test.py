@@ -67,7 +67,43 @@ def assert_desktop_layout(page):
     page.set_viewport_size({'width': 1280, 'height': 850})
 
 
+def unexpected_requests(requests, url):
+    # Object URLs refer to browser-local data, not HTTP transfers. Only allow
+    # blobs belonging to the same origin as this test server; the trailing
+    # slash in url also prevents accepting a different host or port by prefix.
+    return [(method, target) for method, target in requests
+            if method != 'GET' or not target.startswith((url, 'blob:' + url))]
+
+
+def test_request_policy():
+    url = 'http://127.0.0.1:38373/'
+    allowed = [
+        ('GET', url),
+        ('GET', url + 'engine.wasm'),
+        ('GET', 'blob:' + url + 'e5309759-52d5-4696-8e57-897d9806a6a5'),
+    ]
+    blocked = [
+        ('POST', url + 'upload'),
+        ('PUT', url + 'upload'),
+        ('POST', 'blob:' + url + 'object'),
+        ('GET', 'https://example.invalid/image.png'),
+        ('GET', 'blob:https://example.invalid/object'),
+        ('GET', 'http://127.0.0.1:38374/image.png'),
+        ('GET', 'blob:http://127.0.0.1:38374/object'),
+        ('GET', 'http://127.0.0.1:383730/image.png'),
+        ('GET', 'blob:http://127.0.0.1:38373@example.invalid/object'),
+        ('GET', 'blob:null/object'),
+        ('GET', 'data:image/png;base64,AAAA'),
+    ]
+    for request in allowed:
+        assert unexpected_requests([request], url) == [], request
+    for request in blocked:
+        assert unexpected_requests([request], url) == [request], request
+    assert unexpected_requests(allowed + blocked, url) == blocked
+
+
 def main():
+    test_request_policy()
     server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Handler, directory=ROOT / 'dist'))
     thread = Thread(target=server.serve_forever, daemon=True)
     thread.start()
@@ -571,7 +607,8 @@ def main():
             page.locator('#undo').click()
             assert page.locator('#canvas').evaluate(pixel) == initial
             print('PASS: project save/restore, editable layers, object removal preview/cancel/apply/undo')
-            assert all(method == 'GET' and target.startswith(url) for method,target in requests), requests
+            unexpected = unexpected_requests(requests, url)
+            assert not unexpected, unexpected
             assert not errors, errors
             print('PASS: desktop import, sample, remove, undo/redo, resize, drag crop, rotate, filters, PNG/JPEG/WebP export, no image upload')
             mobile = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True, device_scale_factor=2, color_scheme='dark')
